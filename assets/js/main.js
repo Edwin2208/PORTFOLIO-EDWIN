@@ -245,94 +245,115 @@ function initProjectScreenshots() {
   });
 }
 
-/* ── EmailJS Configuration ──────────────────────────────────────────────
-   SETUP STEPS (one-time, free):
+/* ── Contact Form (EmailJS) ────────────────────────────────────────────
+   HOW IT WORKS:
+   - EmailJS sends form data directly to eamburose@gmail.com (no backend needed)
+   - Works on any static website / GitHub Pages / Netlify
+
+   ═══ ONE-TIME SETUP (FREE at https://www.emailjs.com) ═══
    1. Go to https://www.emailjs.com and sign up with eamburose@gmail.com
-   2. Click "Add New Service" → choose Gmail → connect your Gmail account
-   3. Copy the Service ID and paste it below as EMAILJS_SERVICE_ID
-   4. Click "Email Templates" → "Create New Template"
-      Set To Email: eamburose@gmail.com
-      Subject:  {{subject}} – Portfolio Contact
+   2. Dashboard → Email Services → Add Service → choose Gmail
+      → Connect your Gmail (eamburose@gmail.com) → copy the SERVICE ID
+   3. Dashboard → Email Templates → Create Template:
+      Subject:  New Portfolio Message: {{subject}}
       Body:
         Name:    {{from_name}}
         Email:   {{reply_to}}
+        Subject: {{subject}}
         Message: {{message}}
-   5. Copy the Template ID and paste it below as EMAILJS_TEMPLATE_ID
-   6. Go to Account → API Keys, copy the Public Key → EMAILJS_PUBLIC_KEY
+      → Save → copy the TEMPLATE ID
+   4. Dashboard → Account → copy your PUBLIC KEY
+   5. Replace the three placeholders below:
+        YOUR_PUBLIC_KEY  → your actual public key
+        YOUR_SERVICE_ID  → your Gmail service ID
+        YOUR_TEMPLATE_ID → your template ID
    ─────────────────────────────────────────────────────────────────────── */
-const EMAILJS_PUBLIC_KEY   = 'YOUR_PUBLIC_KEY';    // ← Replace this
-const EMAILJS_SERVICE_ID   = 'YOUR_SERVICE_ID';    // ← Replace this
-const EMAILJS_TEMPLATE_ID  = 'YOUR_TEMPLATE_ID';   // ← Replace this
 
-/* ── Contact Form ── */
+// ── EmailJS credentials (replace with your real values after setup) ──
+const EMAILJS_PUBLIC_KEY  = 'YOUR_PUBLIC_KEY';
+const EMAILJS_SERVICE_ID  = 'YOUR_SERVICE_ID';
+const EMAILJS_TEMPLATE_ID = 'YOUR_TEMPLATE_ID';
+
 function initContactForm() {
   const form = document.getElementById('contact-form');
   if (!form) return;
   const status = document.getElementById('form-status');
+  const btn    = form.querySelector('button[type="submit"]');
 
   // Initialize EmailJS
   if (typeof emailjs !== 'undefined' && EMAILJS_PUBLIC_KEY !== 'YOUR_PUBLIC_KEY') {
-    emailjs.init(EMAILJS_PUBLIC_KEY);
+    emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY });
   }
 
-  form.addEventListener('submit', (e) => {
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const btn = form.querySelector('button[type="submit"]');
+
+    // Client-side validation
+    const name    = form.querySelector('#form-name').value.trim();
+    const email   = form.querySelector('#form-email').value.trim();
+    const subject = form.querySelector('#form-subject').value.trim();
+    const message = form.querySelector('#form-message').value.trim();
+
+    if (!name || !email || !subject || !message) {
+      showStatus('⚠️ Please fill in all fields before sending.', 'error');
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      showStatus('⚠️ Please enter a valid email address.', 'error');
+      return;
+    }
+
     btn.disabled = true;
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Sending...';
 
-    // Check if EmailJS is configured
-    const isConfigured = (
+    const isEmailJSConfigured =
       typeof emailjs !== 'undefined' &&
-      EMAILJS_PUBLIC_KEY !== 'YOUR_PUBLIC_KEY' &&
-      EMAILJS_SERVICE_ID !== 'YOUR_SERVICE_ID' &&
-      EMAILJS_TEMPLATE_ID !== 'YOUR_TEMPLATE_ID'
-    );
+      EMAILJS_PUBLIC_KEY  !== 'YOUR_PUBLIC_KEY' &&
+      EMAILJS_SERVICE_ID  !== 'YOUR_SERVICE_ID' &&
+      EMAILJS_TEMPLATE_ID !== 'YOUR_TEMPLATE_ID';
 
-    if (isConfigured) {
-      // Build template params matching your EmailJS template variables
-      const templateParams = {
-        from_name : form.querySelector('#form-name').value.trim(),
-        reply_to  : form.querySelector('#form-email').value.trim(),
-        subject   : form.querySelector('#form-subject').value.trim(),
-        message   : form.querySelector('#form-message').value.trim(),
-        to_email  : 'eamburose@gmail.com'
-      };
-
-      emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, templateParams)
-        .then(() => {
-          status.innerHTML = '✅ Message sent! I\'ll reply to <strong>' + templateParams.reply_to + '</strong> soon.';
-          status.className = 'form-status success';
-          form.reset();
-          btn.disabled = false;
-          btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Send Message';
-          setTimeout(() => { status.textContent = ''; }, 6000);
-        })
-        .catch((err) => {
-          console.error('EmailJS error:', err);
-          status.textContent = '❌ Failed to send. Please email me directly at eamburose@gmail.com';
-          status.className = 'form-status error';
-          btn.disabled = false;
-          btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Send Message';
+    if (isEmailJSConfigured) {
+      try {
+        await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
+          from_name: name,
+          reply_to:  email,
+          subject:   subject,
+          message:   message,
+          to_email:  'eamburose@gmail.com'
         });
+        showStatus(`✅ Message sent to eamburose@gmail.com! I'll reply to <strong>${email}</strong> soon.`, 'success');
+        form.reset();
+      } catch (err) {
+        console.error('EmailJS error:', err);
+        showStatus(`❌ Failed to send. Please email me directly at <a href="mailto:eamburose@gmail.com">eamburose@gmail.com</a>`, 'error');
+      }
     } else {
-      // EmailJS not yet configured — open mailto as fallback
-      const name    = form.querySelector('#form-name').value.trim();
-      const email   = form.querySelector('#form-email').value.trim();
-      const subject = form.querySelector('#form-subject').value.trim();
-      const message = form.querySelector('#form-message').value.trim();
-      const body    = `Name: ${name}\nEmail: ${email}\n\n${message}`;
+      // Fallback: open mailto with pre-filled content (works always)
+      const body = `Name: ${name}\nEmail: ${email}\n\n${message}`;
       window.open(
         `mailto:eamburose@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`,
         '_blank'
       );
-      status.innerHTML = '📧 Opening your email client... Or configure <a href="https://www.emailjs.com" target="_blank">EmailJS</a> for direct sending.';
-      status.className = 'form-status success';
-      btn.disabled = false;
-      btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Send Message';
-      setTimeout(() => { status.textContent = ''; }, 8000);
+      showStatus(
+        '📧 Your email client has opened with the message pre-filled — just press Send!<br>' +
+        '<small style="opacity:0.8">For automatic delivery without opening your email app, ' +
+        'complete the <strong>EmailJS setup</strong> in main.js (free, 5 min).</small>',
+        'success'
+      );
+      form.reset();
     }
+
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Send Message';
   });
+
+  function showStatus(msg, type) {
+    status.innerHTML = msg;
+    status.className = `form-status ${type}`;
+    if (type === 'success') {
+      setTimeout(() => { status.innerHTML = ''; status.className = 'form-status'; }, 10000);
+    }
+  }
 }
 
 /* ── Parallax on Hero ── */

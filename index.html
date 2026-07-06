@@ -37,6 +37,9 @@
   <!-- ── Font Awesome ── -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
 
+  <!-- ── EmailJS SDK (sends contact form emails to eamburose@gmail.com) ── -->
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+
   <!-- ── Custom CSS ── -->
   <link rel="stylesheet" href="assets/css/style.css" />
 
@@ -151,7 +154,7 @@
 
         <!-- Buttons -->
         <div class="hero-btns reveal delay-5">
-          <a href="assets/docs/resume.pdf" download="Edwin_Amburose_S_Resume.pdf" class="btn btn-primary" id="hero-download-btn" aria-label="Download Resume">
+          <a href="assets/docs/resume.pdf" download="Edwin_Amburose_S_Resume.pdf" class="btn btn-primary" id="hero-download-btn" aria-label="Download Resume" type="application/pdf">
             <i class="fa-solid fa-download"></i> Download Resume
           </a>
           <a href="#projects" class="btn btn-outline" aria-label="View Projects">
@@ -702,10 +705,10 @@
           <p>AWS Cloud Practitioner | Full Stack Developer | Computer Science Postgraduate</p>
         </div>
         <div class="resume-btns">
-          <a href="assets/docs/resume.pdf" download="Edwin_Amburose_S_Resume.pdf" class="btn btn-primary" id="download-resume-btn" aria-label="Download Resume PDF">
+          <a href="assets/docs/resume.pdf" download="Edwin_Amburose_S_Resume.pdf" class="btn btn-primary" id="download-resume-btn" aria-label="Download Resume PDF" type="application/pdf">
             <i class="fa-solid fa-download"></i> Download Resume
           </a>
-          <a href="assets/docs/resume.pdf" target="_blank" rel="noopener noreferrer" class="btn btn-outline" aria-label="View Resume Online">
+          <a href="assets/docs/resume.pdf" target="_blank" rel="noopener noreferrer" class="btn btn-outline" aria-label="View Resume Online" type="application/pdf">
             <i class="fa-solid fa-eye"></i> View Resume
           </a>
         </div>
@@ -784,6 +787,8 @@
       <!-- Right: Form -->
       <div class="reveal-right">
         <div class="contact-form">
+          <!-- Contact form — powered by EmailJS (free, no backend needed) -->
+          <!-- Messages are sent directly to eamburose@gmail.com -->
           <form id="contact-form" novalidate>
             <div class="form-row">
               <div class="form-group">
@@ -852,9 +857,6 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r121/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/vanta@latest/dist/vanta.fog.min.js"></script>
 
-  <!-- EmailJS SDK -->
-  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
-
   <!-- Custom JS -->
   <script src="assets/js/main.js"></script>
 
@@ -895,21 +897,18 @@
     })();
   </script>
 
-  <!-- Resume PDF fallback: if PDF not found, show message -->
+  <!-- Resume Download: force PDF download on all devices including mobile -->
   <script>
     document.querySelectorAll('#hero-download-btn, #download-resume-btn').forEach(function(btn) {
       btn.addEventListener('click', function(e) {
-        // Check if resume PDF exists; if not, alert user
-        fetch('assets/docs/resume.pdf', { method: 'HEAD' })
-          .then(function(res) {
-            if (!res.ok) {
-              e.preventDefault();
-              alert('Resume PDF not found. Please add your resume PDF to: assets/docs/resume.pdf');
-            }
-          })
-          .catch(function() {
-            // Fetch blocked by CORS when opened as file:// — allow download anyway
-          });
+        e.preventDefault();
+        var link = document.createElement('a');
+        link.href = 'assets/docs/resume.pdf';
+        link.setAttribute('download', 'Edwin_Amburose_S_Resume.pdf');
+        link.setAttribute('type', 'application/pdf');
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
       });
     });
   </script>
