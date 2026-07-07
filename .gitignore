@@ -1,0 +1,25 @@
+# ── OS & Editor ──
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+*.bak
+*.tmp
+*.orig
+
+# ── VS Code ──
+.vscode/*
+!.vscode/launch.json
+!.vscode/extensions.json
+
+# ── Node (if ever added) ──
+node_modules/
+npm-debug.log*
+package-lock.json
+
+# ── Misc ──
+.env
+.env.local
+*.log
+dist/
