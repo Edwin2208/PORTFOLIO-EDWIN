@@ -104,6 +104,7 @@ function initTypewriter() {
 /* ── Scroll Progress ── */
 function initScrollProgress() {
   const bar = document.getElementById('scroll-progress');
+  if (!bar) return;
   window.addEventListener('scroll', () => {
     const scrolled = (window.scrollY / (document.documentElement.scrollHeight - window.innerHeight)) * 100;
     bar.style.width = scrolled + '%';
@@ -127,6 +128,7 @@ function initScrollReveal() {
 /* ── Scroll-to-Top ── */
 function initScrollToTop() {
   const btn = document.getElementById('scroll-top');
+  if (!btn) return;
   window.addEventListener('scroll', () => {
     btn.classList.toggle('show', window.scrollY > 400);
   }, { passive: true });
@@ -169,46 +171,30 @@ function initSkillBars() {
   bars.forEach(b => obs.observe(b));
 }
 
-/* ── Profile Photo Upload ── */
-function initProfileUpload() {
-  const circle = document.querySelector('.profile-circle');
-  const input = document.getElementById('profile-upload');
-  const img = document.getElementById('profile-img');
-  if (!circle || !input) return;
-
-  circle.addEventListener('click', () => input.click());
-  input.addEventListener('change', (e) => {
-    const file = e.target.files[0];
-    if (!file || !file.type.startsWith('image/')) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      img.src = reader.result;
-      img.style.display = 'block';
-      document.querySelector('.profile-overlay span').textContent = 'Change Photo';
-    };
-    reader.readAsDataURL(file);
-  });
-}
+/* ── Profile Photo Upload ── (no hidden input in HTML, left intentionally as no-op) ── */
 
 /* ── Certificate Uploads ── */
 function initCertUploads() {
-  document.querySelectorAll('.cert-upload-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      btn.nextElementSibling.click();
-    });
-  });
+  // NOTE: The <label> elements already have a `for` attribute wired to the file input,
+  // so the browser handles opening the file dialog natively. We must NOT add an
+  // extra click() call on the label or it will open the dialog twice.
 
   document.querySelectorAll('.cert-upload-input').forEach(input => {
     input.addEventListener('change', (e) => {
       const file = e.target.files[0];
       if (!file) return;
-      const preview = input.parentElement.querySelector('.cert-preview');
+      const card = input.closest('.cert-card');
+      if (!card) return;
+      const preview = card.querySelector('.cert-preview');
+      const uploadBtn = card.querySelector('.cert-upload-btn');
       if (preview) {
         const reader = new FileReader();
         reader.onload = () => {
-          preview.innerHTML = `<img src="${reader.result}" alt="Certificate">`;
+          preview.innerHTML = `<img src="${reader.result}" alt="Certificate Preview">`;
           preview.style.display = 'block';
-          input.previousElementSibling.textContent = '✓ Certificate Added';
+          if (uploadBtn) {
+            uploadBtn.innerHTML = '<i class="fa-solid fa-check"></i> Certificate Added';
+          }
         };
         reader.readAsDataURL(file);
       }
@@ -356,11 +342,16 @@ function initContactForm() {
   }
 }
 
-/* ── Parallax on Hero ── */
+/* ── Parallax on Hero (desktop only — avoids content overlap on mobile) ── */
 function initParallax() {
   const hero = document.querySelector('#home');
+  if (!hero) return;
   window.addEventListener('scroll', () => {
-    if (!hero) return;
+    // Only apply parallax on wider screens to avoid nav overlap on mobile
+    if (window.innerWidth < 900) {
+      hero.style.transform = '';
+      return;
+    }
     const scrolled = window.scrollY;
     hero.style.transform = `translateY(${scrolled * 0.15}px)`;
   }, { passive: true });
